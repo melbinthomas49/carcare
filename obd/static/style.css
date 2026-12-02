@@ -135,3 +135,5 @@ dialog { border: 1px solid var(--line); border-radius: var(--radius); background
   color: var(--ink); max-width: 460px; padding: 1.4rem; }
 dialog::backdrop { background: rgb(0 0 0 / .55); }
 dialog ul { font: 600 .95rem var(--mono); }
+.export { font-size: .85rem; margin: .8rem 0 0; }
+.export a { color: var(--accent); font-weight: 600; }

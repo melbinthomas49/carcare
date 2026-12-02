@@ -285,6 +285,30 @@ async def api_trips(request):
     return web.json_response([dict(r) for r in rows])
 
 
+async def api_export(request):
+    """All trips, their once-a-second snapshots and fault-code scans as one JSON file,
+    for opening in the CarCare+ artifact dashboard. Locations are left out."""
+    con = request.app[SESSION].con
+    trips = []
+    for t in con.execute("SELECT * FROM trips ORDER BY id").fetchall():
+        snaps = [[round(r["ts"], 2), json.loads(r["data"]), r["idle"]] for r in con.execute(
+            "SELECT ts, data, idle FROM snapshots WHERE trip_id=? ORDER BY ts", (t["id"],))]
+        trips.append({**dict(t), "snapshots": snaps})
+    scans = []
+    for s in con.execute("SELECT * FROM dtc_scans ORDER BY ts").fetchall():
+        scan = {"ts": s["ts"], "trip_id": s["trip_id"],
+                "mil_on": None if s["mil_on"] is None else bool(s["mil_on"])}
+        for kind in dtc.KINDS:
+            codes = json.loads(s[kind]) if s[kind] else None
+            scan[kind] = None if codes is None else [dtc.explain(c) for c in codes]
+        scans.append(scan)
+    car = {r["key"]: json.loads(r["value"]) for r in con.execute("SELECT key, value FROM car")}
+    body = {"format": "carcare-obd-export", "version": 1, "exported_at": time.time(),
+            "car": car.get("last_connection", {}), "trips": trips, "dtc_scans": scans}
+    name = time.strftime("carcare-trips-%Y%m%d-%H%M.json")
+    return web.json_response(body, headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
 async def index(request):
     return web.FileResponse(os.path.join(HERE, "static", "index.html"),
                             headers={"Cache-Control": "no-store"})
@@ -298,6 +322,7 @@ def make_app(db_path=db.DEFAULT_DB):
     app.router.add_get("/api/meta", api_meta)
     app.router.add_get("/api/ports", api_ports)
     app.router.add_get("/api/trips", api_trips)
+    app.router.add_get("/api/export", api_export)
     app.router.add_static("/static/", os.path.join(HERE, "static"))
 
     async def on_shutdown(app):

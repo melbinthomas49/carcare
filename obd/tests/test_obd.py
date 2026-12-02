@@ -131,6 +131,17 @@ class TestElmWithSimulator(unittest.IsolatedAsyncioTestCase):
 
 
 class TestTrips(unittest.TestCase):
+    def test_jitter_is_not_harsh(self):
+        con = db.connect(os.path.join(tempfile.mkdtemp(), "t.db"))
+        clk = FakeClock()
+        rec = db.TripRecorder(con, clock=clk)
+        for i in range(200):                    # 4 Hz, steady 6 km/h/s accel + +-1.5 km/h jitter
+            clk.t += 0.25
+            rec.update({"rpm": 2000, "speed": 1.5 * i + (1.5 if i % 2 else -1.5)})
+        rec.finish()
+        t = dict(con.execute("SELECT * FROM trips").fetchone())
+        self.assertEqual((t["harsh_accels"], t["harsh_brakes"]), (0, 0))
+
     def test_trip_lifecycle(self):
         con = db.connect(os.path.join(tempfile.mkdtemp(), "t.db"))
         clk = FakeClock()
@@ -187,6 +198,11 @@ class TestServerAndMcp(unittest.IsolatedAsyncioTestCase):
             await ws.close()
             trips = await (await client.get("/api/trips")).json()
             self.assertEqual(len(trips), 1)
+            exp = await (await client.get("/api/export")).json()
+            self.assertEqual(exp["format"], "carcare-obd-export")
+            self.assertGreater(len(exp["trips"][0]["snapshots"]), 0)
+            self.assertEqual(exp["dtc_scans"][0]["stored"][0]["code"], "P0171")
+            self.assertNotIn("lat", json.dumps(exp["trips"][0]["snapshots"][:1]))
             self.assertEqual(trips[0]["source"], "Bluetooth (BLE) via Chrome")
         self.assertEqual(emu.car.stored, ["P0171"])
 

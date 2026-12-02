@@ -82,6 +82,7 @@ class TripRecorder:
         self.trip_id = None
         self.last_ts = None
         self.last_speed = None
+        self.last_speed_ts = None
         self.last_running = None
         self.last_snapshot = 0.0
         self.pos = (None, None)
@@ -98,7 +99,7 @@ class TripRecorder:
         self.s = dict(distance_km=0.0, moving_s=0.0, idle_s=0.0, max_speed=0.0, max_rpm=0.0,
                       max_coolant=None, min_battery=None, max_battery=None,
                       harsh_accels=0, harsh_brakes=0)
-        self.last_ts, self.last_speed = now, None
+        self.last_ts, self.last_speed, self.last_speed_ts = now, None, None
 
     def update(self, values: dict, now=None):
         """Feed the latest readings (dict key->value). Returns the current trip id (or None)."""
@@ -126,13 +127,16 @@ class TripRecorder:
                 s["idle_s"] += dt
             elif speed >= self.IDLE_SPEED:
                 s["moving_s"] += dt
-            if self.last_speed is not None and dt > 0.05:
-                rate = (speed - self.last_speed) / dt
+            # speed change measured over >= 1 s, so sensor jitter at 4 Hz isn't "harsh"
+            if self.last_speed is None:
+                self.last_speed, self.last_speed_ts = speed, now
+            elif now - self.last_speed_ts >= 1.0:
+                rate = (speed - self.last_speed) / (now - self.last_speed_ts)
                 if rate >= self.HARSH:
                     s["harsh_accels"] += 1
                 elif rate <= -self.HARSH:
                     s["harsh_brakes"] += 1
-            self.last_speed = speed
+                self.last_speed, self.last_speed_ts = speed, now
         if rpm is not None:
             s["max_rpm"] = max(s["max_rpm"], rpm)
         for key, field, fn in (("coolant", "max_coolant", max), ("battery", "min_battery", min),
