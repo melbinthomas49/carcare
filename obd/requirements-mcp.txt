@@ -1,0 +1,2 @@
+# Optional: "ask Claude about my car" MCP server. Needs Python 3.10 or newer.
+mcp>=1.2
