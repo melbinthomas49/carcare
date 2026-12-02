@@ -1,0 +1,4 @@
+.venv/
+__pycache__/
+car.db
+car.db-*

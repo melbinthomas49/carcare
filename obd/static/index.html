@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CarCare+ Live OBD</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">CarCare<span>+</span> <small>Live OBD</small></div>
+  <div class="conn">
+    <span id="pill" class="pill" data-state="disconnected"><i></i><b id="pillText">Not connected</b></span>
+    <button id="btnDisconnect" class="btn ghost" hidden>Disconnect</button>
+  </div>
+</header>
+
+<main>
+  <!-- Connect panel: shown while disconnected -->
+  <section id="connectPanel" class="panel connect">
+    <h1>Connect your car</h1>
+    <p class="muted">Ignition ON (or engine running), scanner plugged into the OBD port, and no phone app
+      (Car Scanner, Torque…) connected to it. Only one app can use the scanner at a time.</p>
+    <div class="options">
+      <div class="option">
+        <h3>Classic Bluetooth scanner <em>most ELM327s</em></h3>
+        <p class="muted">Pair it first in <b>System Settings → Bluetooth</b> (PIN 1234 or 0000).
+          It then appears here as a serial port.</p>
+        <div class="row">
+          <select id="portSelect" aria-label="Serial port"><option value="">Looking for ports…</option></select>
+          <button id="btnRefreshPorts" class="btn ghost" title="Refresh list" aria-label="Refresh port list">↻</button>
+        </div>
+        <button id="btnSerial" class="btn primary">Connect scanner</button>
+      </div>
+      <div class="option">
+        <h3>BLE scanner <em>“Bluetooth 4.0 / iOS compatible”</em></h3>
+        <p class="muted">Chrome connects to the scanner and relays commands to this server.
+          Pick a device named like “OBD BLE”, “OBDII”, “IOS-Vlink” or “Vgate”.</p>
+        <button id="btnBle" class="btn primary">Connect via Chrome Bluetooth</button>
+        <p id="bleUnsupported" class="note" hidden>This browser has no Web Bluetooth. Use Google Chrome.</p>
+      </div>
+      <div class="option">
+        <h3>Simulated car <em>for testing</em></h3>
+        <p class="muted">A fake car on a city loop, with a few fault codes to try the check-engine card.</p>
+        <button id="btnSim" class="btn">Start simulated car</button>
+      </div>
+    </div>
+    <p id="connectError" class="error" role="alert" hidden></p>
+  </section>
+
+  <!-- Live view -->
+  <section id="live" hidden>
+    <div class="banner" id="engineBanner" hidden>The car isn't answering — is the ignition ON?</div>
+
+    <div class="hero">
+      <div class="card hero-card" data-key="speed"></div>
+      <div class="card hero-card" data-key="rpm"></div>
+      <div class="card mil" id="milCard" aria-live="polite">
+        <div class="mil-head">
+          <h2>Check engine</h2>
+          <span id="milBadge" class="badge">—</span>
+        </div>
+        <div id="dtcLists"><p class="muted">Reading fault codes…</p></div>
+        <div class="row end">
+          <button id="btnReadDtc" class="btn ghost">Read codes again</button>
+          <button id="btnClearDtc" class="btn danger ghost">Clear codes…</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="trip" id="tripBar" aria-live="off">
+      <div><span>This trip</span><b id="tripTime">—</b></div>
+      <div><span>Distance</span><b id="tripDist">—</b></div>
+      <div><span>Idling</span><b id="tripIdle">—</b></div>
+      <div><span>Top speed</span><b id="tripMax">—</b></div>
+      <div><span>Avg moving</span><b id="tripAvg">—</b></div>
+      <div><span>Harsh accel / brake</span><b id="tripHarsh">—</b></div>
+      <label class="geo"><input type="checkbox" id="geoToggle"> Save location (for “where do I idle?”)</label>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <details class="panel" id="tripsPanel">
+      <summary>Saved trips</summary>
+      <div class="table-wrap"><table id="tripsTable">
+        <thead><tr><th>#</th><th>Started</th><th>Duration</th><th>Distance</th><th>Idle</th>
+          <th>Top speed</th><th>Max coolant</th><th>Source</th></tr></thead>
+        <tbody></tbody></table></div>
+    </details>
+  </section>
+
+  <details class="panel log" open>
+    <summary>Connection log</summary>
+    <ol id="log"></ol>
+  </details>
+</main>
+
+<dialog id="clearDialog">
+  <form method="dialog">
+    <h2>Clear fault codes?</h2>
+    <p>This turns off the check-engine light and erases these codes and the car's saved
+      “freeze-frame” data about them:</p>
+    <ul id="clearList"></ul>
+    <p class="muted">Clearing does <b>not</b> fix anything. If the fault is real, the light will come back.
+      Mechanics like to see the codes, so note them down first. Permanent codes can't be cleared.</p>
+    <div class="row end">
+      <button value="cancel" class="btn primary" autofocus>Keep codes</button>
+      <button value="clear" class="btn danger">Yes, clear them</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="tooltip" class="tooltip" role="status" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

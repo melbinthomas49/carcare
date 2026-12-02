@@ -178,6 +178,18 @@ diagnoses/{autoId}
   createdAt                 timestamp
 ```
 
+## 🚗 Live OBD dashboard (new)
+
+The `obd/` folder holds a live car dashboard that reads the car through an ELM327
+Bluetooth OBD-II scanner: live readings, check-engine codes, trips saved to SQLite and
+a read-only MCP server for asking Claude about the car. It runs locally for now:
+
+```bash
+cd obd && ./start.sh      # then open http://127.0.0.1:8000 in Chrome
+```
+
+See [`obd/README.md`](obd/README.md) for step-by-step setup with a real car.
+
 ## 📄 License
 
 Free to use and adapt for your own project.
