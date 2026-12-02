@@ -5,6 +5,8 @@ SQLite snapshots, the MCP server). ``pid`` is the two-hex-digit mode 01 PID.
 ``battery`` is special: it comes from the ELM327's own ``ATRV`` voltmeter, so
 every car "supports" it.
 """
+from __future__ import annotations
+
 from dataclasses import dataclass
 from typing import Callable, Optional
 

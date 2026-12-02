@@ -8,6 +8,8 @@ read-only mode, so it can never change anything (and can't clear fault codes).
 Register it (from the obd/ folder):
     claude mcp add carcare-obd -- python3 "$(pwd)/mcp_server.py"
 """
+from __future__ import annotations
+
 import json
 import os
 import statistics
@@ -22,8 +24,12 @@ import pids  # noqa: E402
 
 try:                                   # mcp >= 2
     from mcp.server.mcpserver import MCPServer as _Server
-except ImportError:                    # mcp 1.x
-    from mcp.server.fastmcp import FastMCP as _Server
+except ImportError:
+    try:                               # mcp 1.x
+        from mcp.server.fastmcp import FastMCP as _Server
+    except ImportError:
+        sys.exit("The 'mcp' package isn't installed. It needs Python 3.10 or newer — see README "
+                 "(\"Ask Claude about your car\"). The dashboard itself works without it.")
 
 DB_PATH = os.environ.get("CARCARE_OBD_DB", db.DEFAULT_DB)
 mcp = _Server("carcare-obd", instructions=(

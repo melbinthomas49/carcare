@@ -1,4 +1,6 @@
 """Run from the obd/ folder:  python3 -m unittest discover -s tests -v"""
+from __future__ import annotations
+
 import asyncio
 import json
 import os
@@ -206,6 +208,10 @@ class TestServerAndMcp(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(trips[0]["source"], "Bluetooth (BLE) via Chrome")
         self.assertEqual(emu.car.stored, ["P0171"])
 
+        try:
+            import mcp  # noqa: F401  (optional extra; needs Python 3.10+)
+        except ImportError:
+            return
         os.environ["CARCARE_OBD_DB"] = path
         import importlib
         import mcp_server

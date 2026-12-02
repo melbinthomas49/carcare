@@ -5,6 +5,8 @@
                      command/reply through the dashboard's websocket
 * SimTransport     – the built-in simulated car (simulator.py)
 """
+from __future__ import annotations
+
 import asyncio
 import glob
 import itertools

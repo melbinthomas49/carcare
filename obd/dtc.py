@@ -4,6 +4,8 @@ Mode 03 = stored codes (these turn the check-engine light on)
 Mode 07 = pending codes (seen once, not yet confirmed)
 Mode 0A = permanent codes (only the car itself can clear these, after it re-tests)
 """
+from __future__ import annotations
+
 import re
 
 KINDS = {

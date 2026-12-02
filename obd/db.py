@@ -1,4 +1,6 @@
 """SQLite storage: every drive becomes a trip, with once-a-second snapshots and fault-code scans."""
+from __future__ import annotations
+
 import json
 import os
 import sqlite3

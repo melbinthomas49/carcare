@@ -39,8 +39,8 @@ Open **http://127.0.0.1:8000** in **Google Chrome** and click **Start simulated 
 The simulated car drives a stop-and-go city loop and has a few fault codes
 (P0171 stored, P0442 pending), so you can try every card — including **Clear codes…**.
 
-> First run needs Python 3. If `python3` isn't found on your Mac, run
-> `xcode-select --install` (or `brew install python`), then try again.
+> First run needs Python 3.9 or newer — the one that comes with macOS is fine. If
+> `python3` isn't found, run `xcode-select --install`, then try again.
 
 ## 2. Connect your real car — step by step
 
@@ -96,8 +96,16 @@ link and relays every command to the server. The first time, allow Chrome under
 
 ## 3. Ask Claude about your car
 
-The trips and fault codes live in `obd/car.db`. Register the read-only MCP server once
-(run `./start.sh` at least once first so `.venv` exists):
+The trips and fault codes live in `obd/car.db`. The MCP server needs **Python 3.10 or
+newer** (the Python that ships with macOS is 3.9). If yours is older, install a newer
+one first (`brew install python@3.12`), then rebuild the environment:
+
+```bash
+cd obd
+rm -rf .venv && python3.12 -m venv .venv && ./start.sh --list-ports
+```
+
+Register the read-only MCP server once:
 
 ```bash
 cd obd

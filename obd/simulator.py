@@ -4,6 +4,8 @@ It speaks the same text protocol as a real scanner (AT commands, mode 01 PIDs,
 fault codes) and drives a simple stop-and-go city loop: idle, accelerate,
 cruise, brake, wait at a signal…
 """
+from __future__ import annotations
+
 import math
 import random
 import time

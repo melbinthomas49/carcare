@@ -6,6 +6,8 @@
     python3 server.py --serial /dev/cu.OBDII   # auto-connect a classic-Bluetooth scanner
     python3 server.py --list-ports    # show serial ports that might be the scanner
 """
+from __future__ import annotations
+
 import argparse
 import asyncio
 import collections
