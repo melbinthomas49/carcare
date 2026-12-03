@@ -160,10 +160,14 @@ class ELM327:
         supported_nums = set()
         base, reply = 0x00, raw
         while True:
-            data = self._mode01_bytes(reply, f"{base:02X}", 4)
-            if not data:
+            # Automatic cars often get a reply from the gearbox ECU as well as the engine
+            # ECU, in either order; a PID counts as supported if any ECU reports it.
+            replies = self._mode01_all(reply, f"{base:02X}", 4)
+            if not replies:
                 break
-            nums = pids.supported_from_bitmask(base, data)
+            nums = set()
+            for data in replies:
+                nums |= pids.supported_from_bitmask(base, data)
             supported_nums |= nums
             nxt = base + 0x20
             if nxt not in nums or nxt > 0xA0:
@@ -182,8 +186,10 @@ class ELM327:
         return self.info
 
     @staticmethod
-    def _mode01_bytes(raw: str, pid: str, n: int):
+    def _mode01_all(raw: str, pid: str, n: int) -> list[list[int]]:
+        """Data bytes of every ECU's answer to mode 01 `pid` (one list per answering ECU)."""
         want = "41" + pid.upper()
+        out = []
         for line in _lines(raw):
             h = line.replace(" ", "").upper()
             if re.fullmatch(r"[0-9A-F]:.*", h):     # multi-frame index prefix
@@ -192,8 +198,13 @@ class ELM327:
             if i != -1 and re.fullmatch(r"[0-9A-F]+", h[i:]):
                 body = h[i + len(want):]
                 if len(body) >= 2 * n:
-                    return [int(body[j:j + 2], 16) for j in range(0, 2 * n, 2)]
-        return None
+                    out.append([int(body[j:j + 2], 16) for j in range(0, 2 * n, 2)])
+        return out
+
+    @classmethod
+    def _mode01_bytes(cls, raw: str, pid: str, n: int):
+        found = cls._mode01_all(raw, pid, n)
+        return found[0] if found else None
 
     async def read(self, key: str):
         r = pids.BY_KEY[key]
@@ -207,10 +218,12 @@ class ELM327:
         return r.decode(data) if data else None
 
     async def mil_status(self) -> dict:
-        data = self._mode01_bytes(await self.cmd("0101"), "01", 1)
-        if not data:
+        replies = self._mode01_all(await self.cmd("0101"), "01", 1)
+        if not replies:
             return {"mil_on": None, "count": None}
-        return {"mil_on": bool(data[0] & 0x80), "count": data[0] & 0x7F}
+        # Light is on if any ECU says so; stored-code counts add up across ECUs.
+        return {"mil_on": any(d[0] & 0x80 for d in replies),
+                "count": sum(d[0] & 0x7F for d in replies)}
 
     async def read_dtcs(self) -> dict:
         out = {}

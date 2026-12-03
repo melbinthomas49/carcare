@@ -114,6 +114,23 @@ class TestElmWithSimulator(unittest.IsolatedAsyncioTestCase):
         await elm.initialize()
         self.assertEqual((await elm.read_dtcs())["stored"], car.stored)
 
+    async def test_gearbox_ecu_answers_first(self):
+        """Automatic cars: the gearbox ECU also answers 0100/0101, sometimes before the engine."""
+        class TwoEcus(SimTransport):
+            TCM = {"0100": "41 00 80 08 00 00", "0101": "41 01 00 00 00 00"}
+
+            async def send(self, cmd, timeout=5.0):
+                reply = await super().send(cmd, timeout)
+                return self.TCM[cmd] + "\r" + reply if cmd in self.TCM else reply
+
+        elm = ELM327(TwoEcus(Elm327Emulator()))
+        info = await elm.initialize()
+        self.assertIn("rpm", info["supported"])            # from the engine ECU's bitmask
+        self.assertIn("ambient_temp", info["supported"])   # 0146: needs the 0120/0140 chain
+        mil = await elm.mil_status()
+        self.assertTrue(mil["mil_on"])                     # engine says on, gearbox says off
+        self.assertEqual(mil["count"], 1)
+
     async def test_ble_relay(self):
         """Commands go out through push(); a fake 'browser' answers from the emulator."""
         emu = Elm327Emulator()

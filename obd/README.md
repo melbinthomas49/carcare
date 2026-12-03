@@ -87,6 +87,7 @@ to Claude Code. Common fixes:
 | "Couldn't open /dev/cu.OBDII … Resource busy" | Another app is using it. Close phone apps / other terminals, unplug & replug the scanner. |
 | "The car didn't answer" | Ignition must be ON. Unplug the scanner, turn the ignition ON, plug it back in. |
 | "Scanner stopped answering" | Bluetooth dropped. Unplug, replug, connect again. |
+| Connected, but readings update slowly (about once a second) | Normal for older cars on the K-line protocol (the log shows "ISO 9141-2" or "ISO 14230-4"). CAN cars update about 4× a second. |
 
 ### If you get a BLE scanner instead ("Bluetooth 4.0 / BLE / iOS compatible")
 BLE scanners don't pair in System Settings. Click **Connect via Chrome Bluetooth** and
